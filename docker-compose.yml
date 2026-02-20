@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tynpu_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tynpu
+    ports:
+      - "5432:5432"
+    volumes:
+      - tynpu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tynpu"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: node:20-alpine
+    container_name: tynpu_api
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/tynpu?schema=public
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -lc "npm ci && npx prisma generate && npm run start:dev"
+
+volumes:
+  tynpu_pgdata:
